@@ -465,7 +465,15 @@
     // },
   },
 
-  "functions": {},
+  // Each function checks the session (or the signature) by itself.
+  "functions": {
+    "create-charge": { "verify_jwt": false },
+    "check-charge": { "verify_jwt": false },
+    "payout-account": { "verify_jwt": false },
+    "verify-phone": { "verify_jwt": false },
+    "webhook-pey": { "verify_jwt": false },
+    "simulate-payment": { "verify_jwt": false }
+  },
 
   "analytics": {
     "enabled": true,

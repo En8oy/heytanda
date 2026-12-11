@@ -2,7 +2,7 @@
 
 Private, interest-free tandas (rotating savings groups) between people who know each other, paid with CoDi through the Pey API. Built for Hackatón México 2026.
 
-**Status:** work in progress. The database and the rules of the tanda are done and tested; the Vue app has its landing page. The CoDi integration, messages and the other screens come next.
+**Status:** work in progress. The rules of the tanda, the CoDi charges, CLABE registration and phone verification are written and tested locally. The functions are not deployed yet and the app screens come next.
 
 ## How it works
 
@@ -28,6 +28,7 @@ npm run build    # type check + Vite; what Vercel runs
 ```
 src/                   Vue 3 app (Vite, TypeScript, Pinia, Tailwind 4 + daisyUI 5)
 supabase/migrations/   schema, rules (schedule, holds, settlement, rating), access (RLS)
+supabase/functions/    Edge Functions: charges, Pey webhook, CLABE, phone codes
 supabase/tests/        pgTAP tests; helpers.psql is included by each one
 ```
 
