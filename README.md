@@ -2,7 +2,7 @@
 
 Private, interest-free tandas (rotating savings groups) between people who know each other, paid with CoDi through the Pey API. Built for Hackatón México 2026.
 
-**Status:** work in progress. The rules of the tanda, the CoDi charges, CLABE registration and phone verification are written and tested locally. The functions are not deployed yet and the app screens come next.
+**Status:** work in progress. The rules of the tanda, the CoDi charges, CLABE registration and phone verification are written and tested locally. The app covers sign up, networks, tandas and payments. Real CoDi charges wait for Pey's written authorization.
 
 ## How it works
 

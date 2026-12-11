@@ -14,7 +14,7 @@ const rules = [
   <div class="bg-primary text-primary-content">
     <header class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-5">
       <BrandMark />
-      <span class="rounded-full border border-primary-content/30 px-3 py-1 text-sm">En construcción</span>
+      <RouterLink to="/entrar" class="on-dark">Entrar</RouterLink>
     </header>
     <section class="mx-auto grid max-w-6xl items-center gap-12 px-5 pt-10 pb-16 lg:grid-cols-[1.1fr_1fr] lg:pt-16 lg:pb-24">
       <div>
@@ -22,6 +22,7 @@ const rules = [
         <p class="mt-6 max-w-[46ch] text-lg leading-relaxed opacity-90">
           Cada persona cobra en dos mitades: una antes y otra después. Así todos tienen una razón para seguir pagando hasta el final.
         </p>
+        <RouterLink to="/entrar?nueva" class="btn btn-accent btn-lg mt-8">Crear mi cuenta</RouterLink>
       </div>
       <RoundsDiagram />
     </section>
@@ -38,6 +39,6 @@ const rules = [
   </main>
 
   <footer class="border-t border-base-300">
-    <p class="mx-auto max-w-6xl px-5 py-8 text-sm">HeyTanda usará CoDi a través del API de Pey. Sin intereses ni comisiones.</p>
+    <p class="mx-auto max-w-6xl px-5 py-8 text-sm">HeyTanda usa CoDi a través del API de Pey. Sin intereses ni comisiones. <RouterLink to="/reglas" class="link">Reglas y privacidad</RouterLink></p>
   </footer>
 </template>
