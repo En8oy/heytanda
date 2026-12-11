@@ -2,7 +2,7 @@ import { db } from "./db.ts";
 import { sendMessage } from "./messages.ts";
 import type { Transfer } from "./pey.ts";
 
-const pesos = (cents: number) =>
+export const pesos = (cents: number) =>
   "$" + (cents / 100).toLocaleString("es-MX", { minimumFractionDigits: cents % 100 ? 2 : 0, maximumFractionDigits: 2 });
 
 /** Records a confirmed transfer (idempotent) and tells the receiver. */

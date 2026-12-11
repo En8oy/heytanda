@@ -3,13 +3,13 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import QrcodeVue from 'qrcode.vue'
 import Notice from '../components/Notice.vue'
 import { api, AppError, read, type Charge } from '../lib/api'
-import { pesos, shortDate } from '../lib/format'
+import { addDays, pesos, shortDate } from '../lib/format'
 import { supabase } from '../lib/supabase'
 import { useAsync } from '../lib/useAsync'
 
 const props = defineProps<{ id: string }>()
 const loadPayment = () => read(supabase.from('payments')
-  .select('folio, amount_cents, due_date, status, kind, tanda_id, payee:profiles!payments_payee_id_fkey(full_name), tandas(name)')
+  .select('folio, amount_cents, due_date, status, kind, tanda_id, payee:profiles!payments_payee_id_fkey(full_name), tandas(name, grace_days)')
   .eq('id', props.id).maybeSingle())
 const payment = ref<Awaited<ReturnType<typeof loadPayment>> | null>(null)
 const charge = ref<Charge | null>(null)
@@ -66,7 +66,7 @@ const isDev = import.meta.env.DEV
         <h1 class="mt-1 text-4xl font-extrabold">{{ pesos(payment.amount_cents) }}</h1>
         <p class="mt-2">Para {{ payment.payee.full_name }}, directo a su cuenta. Folio {{ payment.folio }}.</p>
         <p v-if="payment.due_date && isOpen" :class="{ 'font-semibold text-error': payment.status === 'late' }">
-          {{ payment.status === 'late' ? 'Era para el' : 'A más tardar el' }} {{ shortDate(payment.due_date) }}
+          {{ payment.status === 'late' ? 'Era para el' : 'A más tardar el' }} {{ shortDate(payment.due_date) }}<template v-if="payment.status === 'late'">. Último día: {{ shortDate(addDays(payment.due_date, payment.tandas.grace_days)) }}</template>
         </p>
         <Notice v-if="!isOpen" class="mt-4">Este pago se canceló. No tienes que pagarlo.</Notice>
 

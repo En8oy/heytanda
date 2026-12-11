@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import DatesTable from '../components/DatesTable.vue'
 import Notice from '../components/Notice.vue'
 import TermsCheck from '../components/TermsCheck.vue'
 import { rpc } from '../lib/api'
-import { FREQUENCY, pesos, today } from '../lib/format'
+import { FREQUENCY, days, pesos, today } from '../lib/format'
 import { useAsync } from '../lib/useAsync'
 
 const props = defineProps<{ id: string }>()
@@ -14,6 +15,7 @@ const amount = ref<number | ''>(100)
 const size = ref(6)
 const frequency = ref('weekly')
 const start = ref(today())
+const grace = ref(3)
 const accept = ref(false)
 
 const cents = computed(() => Math.round(Number(amount.value || 0) * 100))
@@ -22,7 +24,7 @@ const { busy, error, run } = useAsync()
 const submit = () => run(async () => {
   const id = await rpc('create_tanda', {
     p_network: props.id, p_name: name.value, p_contribution_cents: cents.value, p_size: size.value,
-    p_frequency: frequency.value, p_start_date: start.value, p_accept_terms: accept.value,
+    p_frequency: frequency.value, p_start_date: start.value, p_accept_terms: accept.value, p_grace_days: grace.value,
   })
   await router.replace({ name: 'tanda', params: { id } })
 })
@@ -45,10 +47,19 @@ const submit = () => run(async () => {
       </label>
       <label class="field"><span>Cada cuánto</span>
         <select v-model="frequency" class="select"><option v-for="(label, key) in FREQUENCY" :key="key" :value="key">{{ label }}</option></select>
+        <small>Quincena: el 15 y el último día del mes.</small>
       </label>
       <label class="field"><span>Primera ronda</span>
         <input v-model="start" class="input" type="date" :min="today()" required />
       </label>
+      <label class="field sm:col-span-2"><span>Días de gracia</span>
+        <select v-model.number="grace" class="select"><option v-for="n in [1, 3, 5, 7]" :key="n" :value="n">{{ days(n) }}</option></select>
+        <small>Quien se atrasa no cobra hasta pagar. Si pasan estos días, queda fuera de la tanda.</small>
+      </label>
+      <section class="sm:col-span-2">
+        <h2 class="text-lg font-bold">Fechas</h2>
+        <DatesTable :start="start" :frequency="frequency" :size="size" :grace="grace" class="mt-1" />
+      </section>
       <TermsCheck v-model="accept" class="sm:col-span-2" />
       <Notice v-if="error" kind="error" class="sm:col-span-2">{{ error }}</Notice>
       <button class="btn btn-secondary sm:justify-self-start" :disabled="busy">Crear tanda</button>

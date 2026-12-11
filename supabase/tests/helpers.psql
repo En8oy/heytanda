@@ -26,7 +26,7 @@ begin
   perform pg_temp.act_as(1);
   v_net := public.create_network('Family');
   v_token := public.create_invite(v_net);
-  v_tanda := public.create_tanda(v_net, 'December', 20000, p_size, 'weekly', public.mx_today(), true);
+  v_tanda := public.create_tanda(v_net, 'December', 20000, p_size, 'weekly', public.mx_today(), true, 7);
   for i in 2 .. p_size loop
     perform pg_temp.act_as(i);
     perform public.accept_invite(v_token);

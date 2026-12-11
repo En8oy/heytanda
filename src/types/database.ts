@@ -7,10 +7,30 @@ export type Json =
   | Json[]
 
 export type Database = {
-  // Allows to automatically instantiate createClient with right options
-  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
-  __InternalSupabase: {
-    PostgrestVersion: "17.1"
+  graphql_public: {
+    Tables: {
+      [_ in never]: never
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      graphql: {
+        Args: {
+          extensions?: Json
+          operationName?: string
+          query?: string
+          variables?: Json
+        }
+        Returns: Json
+      }
+    }
+    Enums: {
+      [_ in never]: never
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
   }
   public: {
     Tables: {
@@ -366,6 +386,45 @@ export type Database = {
         }
         Relationships: []
       }
+      reminders: {
+        Row: {
+          attempts: number
+          claimed_at: string
+          id: string
+          kind: string
+          profile_id: string
+          sent_at: string | null
+          subject: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          claimed_at?: string
+          id?: string
+          kind: string
+          profile_id: string
+          sent_at?: string | null
+          subject: string
+        }
+        Update: {
+          attempts?: number
+          claimed_at?: string
+          id?: string
+          kind?: string
+          profile_id?: string
+          sent_at?: string | null
+          subject?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reminders_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tanda_members: {
         Row: {
           defaulted_at: string | null
@@ -514,7 +573,27 @@ export type Database = {
         }
         Returns: undefined
       }
+      claim_reminders: {
+        Args: { p_secret: string; p_tanda?: string; p_today?: string }
+        Returns: {
+          amount_cents: number
+          due_date: string
+          full_name: string
+          id: string
+          kind: string
+          last_date: string
+          other_name: string
+          payment_id: string
+          phone: string
+          tanda_id: string
+          tanda_name: string
+        }[]
+      }
       complete_if_done: { Args: { p_tanda: string }; Returns: undefined }
+      configure_reminders: {
+        Args: { p_functions_url: string }
+        Returns: undefined
+      }
       confirm_phone_code: {
         Args: { p_hash: string; p_profile: string }
         Returns: string
@@ -526,6 +605,7 @@ export type Database = {
           p_accept_terms: boolean
           p_contribution_cents: number
           p_frequency: string
+          p_grace_days?: number
           p_name: string
           p_network: string
           p_size: number
@@ -582,6 +662,21 @@ export type Database = {
           profile_id: string
         }[]
       }
+      pending_reminders: {
+        Args: { p_tanda?: string; p_today?: string }
+        Returns: {
+          amount_cents: number
+          due_date: string
+          kind: string
+          last_date: string
+          other_name: string
+          payment_id: string
+          profile_id: string
+          subject: string
+          tanda_id: string
+          tanda_name: string
+        }[]
+      }
       prepare_charge: {
         Args: { p_payer: string; p_payment: string }
         Returns: {
@@ -629,6 +724,13 @@ export type Database = {
         Returns: number
       }
       start_tanda: { Args: { p_tanda: string }; Returns: undefined }
+      tanda_dates: {
+        Args: { p_frequency: string; p_size: number; p_start: string }
+        Returns: {
+          due_date: string
+          round: number
+        }[]
+      }
       tanda_schedule: {
         Args: { p_size: number }
         Returns: {
@@ -637,6 +739,7 @@ export type Database = {
           round: number
         }[]
       }
+      trigger_reminders: { Args: { p_tanda?: string }; Returns: number }
     }
     Enums: {
       [_ in never]: never
@@ -655,12 +758,12 @@ export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends (DefaultSchemaTableNameOrOptions extends {
+  TableName extends DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never) = never,
+    : never = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -684,11 +787,11 @@ export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends (DefaultSchemaTableNameOrOptions extends {
+  TableName extends DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never) = never,
+    : never = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -709,11 +812,11 @@ export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends (DefaultSchemaTableNameOrOptions extends {
+  TableName extends DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never) = never,
+    : never = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -734,11 +837,11 @@ export type Enums<
   DefaultSchemaEnumNameOrOptions extends
     | keyof DefaultSchema["Enums"]
     | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+  EnumName extends DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never) = never,
+    : never = never,
 > = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -751,11 +854,11 @@ export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
     | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never) = never,
+    : never = never,
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -765,6 +868,9 @@ export type CompositeTypes<
     : never
 
 export const Constants = {
+  graphql_public: {
+    Enums: {},
+  },
   public: {
     Enums: {},
   },

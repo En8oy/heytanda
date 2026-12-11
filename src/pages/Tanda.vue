@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import DatesTable from '../components/DatesTable.vue'
 import Notice from '../components/Notice.vue'
 import TermsCheck from '../components/TermsCheck.vue'
 import { AppError, errorText, read, rpc } from '../lib/api'
-import { FREQUENCY, firstName, pesos, shortDate } from '../lib/format'
+import { FREQUENCY, addDays, days, firstName, pesos, shortDate } from '../lib/format'
 import { supabase } from '../lib/supabase'
 import { useAsync } from '../lib/useAsync'
 import { useSession } from '../stores/session'
@@ -94,7 +95,7 @@ const leave = () => action.run(async () => { await rpc('leave_tanda', { p_tanda:
   <template v-if="tanda">
     <RouterLink :to="{ name: 'network', params: { id: tanda.network_id } }" class="link text-sm">{{ tanda.networks.name }}</RouterLink>
     <h1 class="mt-1 text-3xl font-extrabold">{{ tanda.name }}</h1>
-    <p class="mt-2">{{ pesos(tanda.contribution_cents) }} por ronda · {{ FREQUENCY[tanda.frequency] }} · {{ tanda.size }} personas</p>
+    <p class="mt-2">{{ pesos(tanda.contribution_cents) }} por ronda · {{ FREQUENCY[tanda.frequency] }} · {{ tanda.size }} personas · {{ days(tanda.grace_days) }} de gracia</p>
 
     <!-- Joining -->
     <template v-if="tanda.status === 'forming'">
@@ -102,7 +103,10 @@ const leave = () => action.run(async () => { await rpc('leave_tanda', { p_tanda:
         <h2 class="text-xl font-bold">{{ missing ? `Faltan ${missing} ${missing === 1 ? 'persona' : 'personas'}` : 'Grupo completo' }}</h2>
         <progress class="progress progress-primary mt-3" :value="members.length" :max="tanda.size" aria-label="Personas en la tanda" />
         <p class="mt-3">{{ members.map((m) => names[m.profile_id]).join(', ') }}</p>
-        <p class="mt-3 text-sm">Al empezar se asignan los turnos: cobra antes quien tiene mejor historial. Primera ronda: {{ shortDate(tanda.start_date) }}.</p>
+        <p class="mt-3 text-sm">Al empezar se asignan los turnos: cobra antes quien tiene mejor historial.</p>
+        <h3 class="mt-5 font-bold">Fechas</h3>
+        <DatesTable :start="tanda.start_date" :frequency="tanda.frequency" :size="tanda.size" :grace="tanda.grace_days" class="mt-1" />
+        <p class="mt-2 text-sm">Si el grupo empieza después de la primera fecha, el calendario se recorre. Te avisamos por WhatsApp antes de cada pago.</p>
         <form v-if="!mine && missing" class="mt-5 grid gap-4" @submit.prevent="join">
           <TermsCheck v-model="accept" />
           <button class="btn btn-secondary justify-self-start" :disabled="action.busy.value">Entrar a la tanda</button>
@@ -132,6 +136,7 @@ const leave = () => action.run(async () => { await rpc('leave_tanda', { p_tanda:
             <p class="text-sm">{{ myNext.status === 'late' ? 'Pago atrasado' : myNext.kind === 'recovery' ? 'Tu deuda' : 'Tu siguiente pago' }}</p>
             <p class="font-display text-3xl font-extrabold">{{ pesos(myNext.amount_cents) }} a {{ names[myNext.payee_id] }}</p>
             <p v-if="myNext.due_date">{{ myNext.status === 'late' ? 'Era para el' : 'Paga a más tardar el' }} {{ shortDate(myNext.due_date) }}</p>
+            <p v-if="myNext.status === 'late' && myNext.due_date">Si no pagas antes de terminar el {{ shortDate(addDays(myNext.due_date, tanda.grace_days)) }}, quedas fuera.</p>
           </div>
           <RouterLink :to="{ name: 'pay', params: { id: myNext.id } }" class="btn btn-accent">Pagar con CoDi</RouterLink>
         </section>
