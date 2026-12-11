@@ -1,0 +1,51 @@
+@import "tailwindcss";
+
+@plugin "daisyui" {
+  themes: false;
+}
+
+/* The only place with brand colors. */
+@plugin "daisyui/theme" {
+  name: "heytanda";
+  default: true;
+  color-scheme: light;
+  --color-base-100: #f7f4ec;
+  --color-base-200: #ece7d9;
+  --color-base-300: #d8d1bd;
+  --color-base-content: #12302f;
+  --color-primary: #0f3d3e;
+  --color-primary-content: #f7f4ec;
+  --color-secondary: #c2185b;
+  --color-secondary-content: #ffffff;
+  --color-accent: #ffb52e;
+  --color-accent-content: #12302f;
+  --color-neutral: #12302f;
+  --color-neutral-content: #f7f4ec;
+  --color-info: #1f5f8b;
+  --color-info-content: #ffffff;
+  --color-success: #1f7a4d;
+  --color-success-content: #ffffff;
+  --color-warning: #b26a00;
+  --color-warning-content: #ffffff;
+  --color-error: #b3261e;
+  --color-error-content: #ffffff;
+  --radius-selector: 1rem;
+  --radius-field: 0.75rem;
+  --radius-box: 1.25rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.275rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+}
+
+@theme {
+  --font-sans: "Figtree", system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque", system-ui, sans-serif;
+}
+
+h1, h2, h3 {
+  font-family: var(--font-display);
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
