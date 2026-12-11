@@ -1,0 +1,51 @@
+-- Included by every test, inside its transaction: \ir helpers.psql
+create extension if not exists pgtap with schema extensions;
+set search_path = public, extensions;
+select no_plan();
+
+-- ---------------------------------------------------------------- helpers
+create function pg_temp.uid(n int) returns uuid language sql immutable as
+  $$ select ('00000000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid $$;
+create function pg_temp.act_as(n int) returns void language sql as
+  $$ select set_config('request.jwt.claims', json_build_object('sub', pg_temp.uid(n), 'role', 'authenticated')::text, true) $$;
+-- Pays one payment through the real path: prepare, charge, transfer.
+create function pg_temp.pay(p uuid, at timestamptz default now()) returns text language plpgsql as $$
+declare c record; k text := 'pey_' || gen_random_uuid();
+begin
+  select * into c from public.prepare_charge(p, (select payer_id from public.payments where id = p));
+  insert into public.charges (payment_id, payout_account_id, pey_id, channel, expires_at)
+  values (p, c.payout_account_id, k, 'qr', now() + interval '10 min');
+  return public.record_transfer(k, 'tx_' || k, c.amount_cents, at);
+end $$;
+create function pg_temp.pay_round(t uuid, r int) returns void language sql as $$
+  select pg_temp.pay(id, due_date + time '18:00') from public.payments
+  where tanda_id = t and round = r and status = 'pending' $$;
+create function pg_temp.new_tanda(p_size int) returns uuid language plpgsql as $$
+declare v_net uuid; v_tanda uuid; v_token text;
+begin
+  perform pg_temp.act_as(1);
+  v_net := public.create_network('Family');
+  v_token := public.create_invite(v_net);
+  v_tanda := public.create_tanda(v_net, 'December', 20000, p_size, 'weekly', public.mx_today(), true);
+  for i in 2 .. p_size loop
+    perform pg_temp.act_as(i);
+    perform public.accept_invite(v_token);
+    perform public.join_tanda(v_tanda, true);
+  end loop;
+  perform pg_temp.act_as(1);
+  perform public.start_tanda(v_tanda);
+  return v_tanda;
+end $$;
+create function pg_temp.at(t uuid, p int) returns uuid language sql as
+  $$ select profile_id from public.tanda_members where tanda_id = t and position = p $$;
+-- Real money in minus out for a member.
+create function pg_temp.net(t uuid, who uuid) returns bigint language sql as $$
+  select coalesce(sum(case when payee_id = who then amount_cents else -amount_cents end), 0)
+  from public.payments where tanda_id = t and status = 'paid' and who in (payer_id, payee_id) $$;
+
+insert into auth.users (id, email) select pg_temp.uid(n), 'u' || n || '@example.test' from generate_series(1, 30) n;
+insert into public.profiles (id, full_name, phone, phone_verified_at)
+  select pg_temp.uid(n), 'Person ' || n, '+5255000000' || lpad(n::text, 2, '0'), now() from generate_series(1, 30) n;
+insert into public.payout_accounts (profile_id, pey_id, holder_name, clabe_last4, status)
+  select pg_temp.uid(n), 'acct' || n, 'Person ' || n, '1234', 'active' from generate_series(1, 30) n;
+
