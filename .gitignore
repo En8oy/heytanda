@@ -8,3 +8,4 @@ supabase/.branches/
 supabase/functions/.env
 *.log
 .DS_Store
+.vercel
